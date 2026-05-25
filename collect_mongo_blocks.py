@@ -68,15 +68,15 @@ def main():
             config["post_op"](db)
             
         # Узнаем системное имя файла коллекции на диске через stats()
-        stats = db.command("collStats", coll_name)
-        # URI выглядит как 'statistics:table:collection-7-4340578613437175861'
-        # Нам нужно имя файла: 'collection-7-4340578613437175861.wt'
-        uri = stats["wiredTiger"]["uri"].split("table:")[1]
+        pipeline = [{"$collStats": {"storageStats": {}}}]
+        stats = list(db[coll_name].aggregate(pipeline))[0]
+        uri = stats["storageStats"]["wiredTiger"]["uri"].split("table:")[1]
         collection_uris[name] = f"{uri}.wt"
 
     # Принудительно сбрасываем все грязные страницы WiredTiger из памяти на диск
     print("\n[+] Выполнение команды FSYNC (сброс кэша WiredTiger)...")
-    db.command("fsync", lock=False)
+    admin_db = client.admin
+    admin_db.command("fsync", lock=False)
     client.close()
     
     # Безопасно тушим MongoDB перед копированием, чтобы файлы не изменились

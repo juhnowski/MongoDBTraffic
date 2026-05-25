@@ -17,6 +17,8 @@
     {
       devShells.${system}.default = pkgs.mkShell {
         buildInputs = [
+          pkgs.cargo
+          pkgs.rustc
           pkgs.mongodb
           pythonEnv
         ];
@@ -29,14 +31,12 @@
           
           mkdir -p "$MG_DIR"
 
-          # Генерируем конфигурацию mongod.conf
+           # Генерируем конфигурацию mongod.conf
           if [ ! -f "$MG_CONF" ]; then
             echo "[Nix] Создание локальной конфигурации MongoDB..."
             cat <<EOF > "$MG_CONF"
 storage:
   dbPath: "$MG_DIR"
-  journal:
-    enabled: true
   wiredTiger:
     engineConfig:
       cacheSizeGB: 0.25 # Минимальный кэш для быстрой синхронизации с диском
@@ -63,11 +63,13 @@ EOF
           echo "   start-mongo - Запустить локальный сервер MongoDB"
           echo "   stop-mongo  - Остановить сервер MongoDB"
           echo "   run-bench   - Сгенерировать данные и собрать блоки (.wt)"
+          echo "   run-entropy - Вычислить энтропию"
           echo "--------------------------------------------------------"
 
           alias start-mongo="mongod --config \$MG_CONF"
           alias stop-mongo="mongod --config \$MG_CONF --shutdown"
           alias run-bench="python collect_mongo_blocks.py"
+          alias run-entropy="cargo run --release --manifest-path=$PWD/entropy_analyzer/Cargo.toml --"
         '';
       };
     };
